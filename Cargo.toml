@@ -10,19 +10,19 @@ edition = "2024"
 repository = "https://github.com/stackabletech/listener-operator"
 
 [workspace.dependencies]
-stackable-operator = { git = "https://github.com/stackabletech/operator-rs.git", tag = "stackable-operator-0.122.0", features = [
+stackable-operator = { git = "https://github.com/stackabletech/operator-rs.git", tag = "stackable-operator-0.123.0", features = [
   "crds",
   "webhook",
 ] }
 
 anyhow = "1.0"
-built = { version = "0.8", features = ["chrono", "git2"] }
+built = { version = "0.9", features = ["jiff", "git2"] }
 clap = "4.6"
 const_format = "0.2"
 futures = { version = "0.3" }
 h2 = "0.4"
 libc = "0.2"
-pin-project = "1.1"
+pin-project = "1.2"
 prost = "0.14"
 prost-types = "0.14"
 rustix = { version = "1.1", default-features = false }
@@ -38,7 +38,7 @@ tonic-prost = "0.14"
 tonic-prost-build = "0.14"
 tonic-reflection = "0.14"
 tracing = "0.1"
-walkdir = "2.5.0"
+walkdir = "2.5.1"
 yaml_serde = "0.10"
 
 [patch."https://github.com/stackabletech/operator-rs.git"]
