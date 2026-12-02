@@ -16,8 +16,9 @@ image:
 csiProvisioner:
   podAnnotations: {}
 
-  podSecurityContext: {}
-    # fsGroup: 2000
+  podSecurityContext:
+    seccompProfile:
+      type: RuntimeDefault
 
   nodeSelector: {}
 
@@ -38,19 +39,16 @@ csiProvisioner:
         cpu: 100m
         memory: 128Mi
 
+    # runAsNonRoot is set here rather than on the Pod, because the external-provisioner image runs as root.
     securityContext:
-      # listener-operator requires root permissions
-      runAsUser: 0
-      seLinuxOptions:
-        # Run as "Super Privileged Container" to be allowed to write into
-        # the Listener volumes
-        type: spc_t
-      # capabilities:
-      #   drop:
-      #   - ALL
-      # readOnlyRootFilesystem: true
-      # runAsNonRoot: true
-      # runAsUser: 1000
+      runAsNonRoot: true
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop:
+          - ALL
+      # Not part of the restricted profile.
+      # Anything the controller writes has to go to a mounted volume.
+      readOnlyRootFilesystem: true
 
   externalProvisioner:
     image:
