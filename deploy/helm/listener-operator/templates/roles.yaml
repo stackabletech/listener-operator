@@ -38,6 +38,7 @@ supplementalGroups:
   type: RunAsAny
 users: []
 volumes:
+  # OpenShift stores this list sorted, so any other order shows up as drift in GitOps tools.
   - emptyDir
   - hostPath
   - projected
