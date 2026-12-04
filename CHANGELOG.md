@@ -8,7 +8,12 @@ All notable changes to this project will be documented in this file.
 
 - The OLM bundle declares that the operator provides a CSI driver and sets `createdAt` ([#449]).
 
+### Changed
+
+- Bump `stackable-operator` to 0.123.0 ([#456]).
+
 [#449]: https://github.com/stackabletech/listener-operator/pull/449
+[#456]: https://github.com/stackabletech/listener-operator/pull/456
 
 ## [26.11.0] - 2026-11-20
 
