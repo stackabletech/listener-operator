@@ -10,7 +10,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
-- Bump `stackable-operator` to 0.123.0 ([#456]).
+- Bump `stackable-operator` to 0.124.0 ([#456]).
 
 [#449]: https://github.com/stackabletech/listener-operator/pull/449
 [#456]: https://github.com/stackabletech/listener-operator/pull/456
