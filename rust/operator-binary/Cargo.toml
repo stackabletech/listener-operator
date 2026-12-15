@@ -32,5 +32,8 @@ strum.workspace = true
 tracing.workspace = true
 yaml_serde.workspace = true
 
+[dev-dependencies]
+tempfile.workspace = true
+
 [build-dependencies]
 built.workspace = true

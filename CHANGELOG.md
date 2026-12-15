@@ -12,8 +12,13 @@ All notable changes to this project will be documented in this file.
 
 - Bump `stackable-operator` to 0.124.0 ([#456]).
 
+### Fixed
+
+- The node driver rejects Listener addresses and port names that are not plain file names ([#458]).
+
 [#449]: https://github.com/stackabletech/listener-operator/pull/449
 [#456]: https://github.com/stackabletech/listener-operator/pull/456
+[#458]: https://github.com/stackabletech/listener-operator/pull/458
 
 ## [26.11.0] - 2026-11-20
 

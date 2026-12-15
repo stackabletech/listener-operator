@@ -3264,6 +3264,7 @@ dependencies = [
  "socket2",
  "stackable-operator",
  "strum",
+ "tempfile",
  "tokio",
  "tokio-stream",
  "tonic",
