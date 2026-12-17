@@ -4,7 +4,54 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- The OLM bundle declares that the operator provides a CSI driver and sets `createdAt` ([#449]).
+
+### Changed
+
+- Bump `stackable-operator` to 0.124.0 ([#456]).
+
+[#449]: https://github.com/stackabletech/listener-operator/pull/449
+[#456]: https://github.com/stackabletech/listener-operator/pull/456
+
 ## [26.7.1] - 2026-12-16
+
+This release only contains dependency updates.
+
+## [26.11.0] - 2026-11-20
+
+## [26.11.0-rc1] - 2026-11-19
+
+### Added
+
+- Add `/ready` endpoint to the operator Deployment, which reports the CRD installation status ([#434]).
+- Add startup probe to the operator Deployment ([#434]).
+
+### Changed
+
+- Bump stackable-operator to 0.121.0 ([#411], [#416], [#434], [#441]).
+- All pods now set `securityContext.seccompProfile.type` to `RuntimeDefault` ([#441]).
+- Replace the unmaintained `serde_yaml` with `yaml_serde` ([#441]).
+
+### Fixed
+
+- `NodePublishVolume` no longer follows symlinks inside the volume and only writes data into regular files ([#450]).
+- BREAKING: Honour `serviceAccount.name`, which the ServiceAccount and both CSI workloads
+  previously ignored in favour of a hardcoded name. `serviceAccount.create=false` now requires
+  `serviceAccount.name`; it used to fall back to the namespace default ServiceAccount, which lacks
+  the operator ClusterRole ([#418]).
+- Install default resources regardless of CRD maintenance flag ([#439]).
+- File logging no longer crash-loops the operator when the root filesystem is read-only, as it is on OpenShift. Logs are written to an `emptyDir` at `/var/log/listener-operator` ([#444]).
+
+[#411]: https://github.com/stackabletech/listener-operator/pull/411
+[#416]: https://github.com/stackabletech/listener-operator/pull/416
+[#418]: https://github.com/stackabletech/listener-operator/pull/418
+[#434]: https://github.com/stackabletech/listener-operator/pull/434
+[#439]: https://github.com/stackabletech/listener-operator/pull/439
+[#441]: https://github.com/stackabletech/listener-operator/pull/441
+[#444]: https://github.com/stackabletech/listener-operator/pull/444
+[#450]: https://github.com/stackabletech/listener-operator/pull/450
 
 ## [26.7.0] - 2026-07-21
 
