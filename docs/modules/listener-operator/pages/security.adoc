@@ -1,13 +1,15 @@
 = Security
-:description: The Listener Operator requires root container privileges to create a Unix domain socket and write exposed address information to pod volumes.
+:description: The CSI node service of the Listener Operator runs as root to create its Unix domain socket and write exposed address information to Pod volumes.
 
 == Container privileges
 
-The Listener Operator runs as a set of root containers.
-This is needed for two reasons:
+The controller in the CSI provisioner Deployment runs as a non-root user with a read-only root filesystem.
+The `external-provisioner` sidecar next to it runs as the user its image sets, which is root.
 
-1. The root user is needed for the permission to create the Unix domain socket hosting the Container Storage interface (CSI) driver.
+The CSI node service, which runs on every node, runs as root for two reasons:
+
+1. It needs root to create the Unix domain socket of the Container Storage Interface (CSI) driver in the Kubelet directory.
    The Kubelet communicates with the CSI driver over this socket.
-2. The root user is needed for the permission to write information about externally exposed addresses into the pods' volume paths, as directed by the CSI.
+2. It needs root to write information about externally exposed addresses into the Pods' volume paths, as directed by the CSI.
 
-Running as root is currently a hard requirement.
+The CSI node service has to run as root.

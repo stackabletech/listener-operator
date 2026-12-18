@@ -11,9 +11,11 @@ All notable changes to this project will be documented in this file.
 ### Changed
 
 - Bump `stackable-operator` to 0.124.0 ([#456]).
+- The controller in the CSI provisioner Deployment runs as a non-root user with a read-only root filesystem and without the `spc_t` SELinux type. Only the CSI node service runs as root ([#457]).
 
 [#449]: https://github.com/stackabletech/listener-operator/pull/449
 [#456]: https://github.com/stackabletech/listener-operator/pull/456
+[#457]: https://github.com/stackabletech/listener-operator/pull/457
 
 ## [26.7.1] - 2026-12-16
 
