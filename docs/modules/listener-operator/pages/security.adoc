@@ -3,8 +3,9 @@
 
 == Container privileges
 
-The controller in the CSI provisioner Deployment runs as a non-root user with a read-only root filesystem.
-The `external-provisioner` sidecar next to it runs as the user its image sets, which is root.
+Both containers of the CSI provisioner Deployment, the controller and its `external-provisioner` sidecar, run as a non-root user with a read-only root filesystem.
+Both containers run as the same user, because the controller's CSI socket is only accessible to that user.
+Outside OpenShift the chart sets it to the operator image's user (`csiProvisioner.podSecurityContext.runAsUser`), on OpenShift the SecurityContextConstraints assign it.
 
 The CSI node service, which runs on every node, runs as root for two reasons:
 

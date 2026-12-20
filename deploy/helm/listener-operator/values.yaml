@@ -16,7 +16,9 @@ image:
 csiProvisioner:
   podAnnotations: {}
 
+  # Off OpenShift, runAsUser defaults to the operator image's UID, see the Deployment template.
   podSecurityContext:
+    runAsNonRoot: true
     seccompProfile:
       type: RuntimeDefault
 
@@ -39,9 +41,7 @@ csiProvisioner:
         cpu: 100m
         memory: 128Mi
 
-    # runAsNonRoot is set here rather than on the Pod, because the external-provisioner image runs as root.
     securityContext:
-      runAsNonRoot: true
       allowPrivilegeEscalation: false
       capabilities:
         drop:
@@ -64,6 +64,12 @@ csiProvisioner:
       limits:
         cpu: 100m
         memory: 128Mi
+    securityContext:
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop:
+          - ALL
+      readOnlyRootFilesystem: true
 
 csiNodeDriver:
   podAnnotations: {}
