@@ -29,8 +29,17 @@ spec:
         {{- toYaml . | nindent 8 }}
       {{- end }}
       serviceAccountName: {{ include "listener-operator.serviceAccountName" . }}
+      {{- $podSecurityContext := deepCopy (.Values.csiProvisioner.podSecurityContext | default dict) }}
+      {{- /*
+        The controller creates the CSI socket with mode 0600, so the external-provisioner sidecar
+        has to run as the controller's UID. OpenShift assigns one namespace UID to both containers
+        and rejects a fixed one.
+      */}}
+      {{- if and (not (.Capabilities.APIVersions.Has "security.openshift.io/v1")) (not (hasKey $podSecurityContext "runAsUser")) }}
+      {{- $_ := set $podSecurityContext "runAsUser" 782252253 }}
+      {{- end }}
       securityContext:
-        {{- toYaml .Values.csiProvisioner.podSecurityContext | nindent 8 }}
+        {{- toYaml $podSecurityContext | nindent 8 }}
       containers:
         - name: csi-controller-service
           securityContext:
@@ -110,6 +119,8 @@ spec:
             failureThreshold: 30
             timeoutSeconds: 3
         - name: external-provisioner
+          securityContext:
+            {{- toYaml .Values.csiProvisioner.externalProvisioner.securityContext | nindent 12 }}
           image: "{{ include "listener-operator.csi-provisioner.image" . }}"
           imagePullPolicy: {{ .Values.csiProvisioner.externalProvisioner.image.pullPolicy }}
           resources:

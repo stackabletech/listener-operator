@@ -64,9 +64,10 @@
         },
         "podSecurityContext": {
           "title": "Pod security context",
-          "description": "Pod-level security context for the provisioner pod, for example fsGroup. Passed through to Kubernetes unchanged.",
+          "description": "Pod-level security context for the provisioner pod, for example fsGroup. Passed through to Kubernetes unchanged, except that off OpenShift runAsUser defaults to the operator image's UID, so the external-provisioner sidecar can reach the controller's CSI socket.",
           "type": "object",
           "default": {
+            "runAsNonRoot": true,
             "seccompProfile": {
               "type": "RuntimeDefault"
             }
@@ -114,7 +115,6 @@
               "description": "Container-level security context for the controller container. Passed through to Kubernetes unchanged. The controller writes nothing to disk except its CSI socket and file logs, both on emptyDir volumes.",
               "type": "object",
               "default": {
-                "runAsNonRoot": true,
                 "allowPrivilegeEscalation": false,
                 "capabilities": {
                   "drop": [
@@ -170,6 +170,20 @@
                   "$ref": "#/definitions/resources"
                 }
               ]
+            },
+            "securityContext": {
+              "title": "Container security context",
+              "description": "Container-level security context for the external-provisioner sidecar. Passed through to Kubernetes unchanged.",
+              "type": "object",
+              "default": {
+                "allowPrivilegeEscalation": false,
+                "capabilities": {
+                  "drop": [
+                    "ALL"
+                  ]
+                },
+                "readOnlyRootFilesystem": true
+              }
             }
           },
           "description": "The upstream csi-provisioner sidecar, which turns PersistentVolumeClaims into CSI provisioning calls."
