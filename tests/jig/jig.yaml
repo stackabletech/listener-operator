@@ -2,7 +2,11 @@
 # to leave a Service with a foreign `loadBalancerClass` alone. k3s's servicelb does. A controller
 # that claims every class would overwrite the address the case asserts.
 #
-# A single node is enough for every case.
+# `smoke-nodeport` with `address_type=Hostname` needs node hostnames to resolve from a pod, as in k3d.
+# On OpenShift it does not send those requests.
+#
+# A single node is enough to run every case. Only with two or more can `smoke-nodeport` tell the
+# address of the pod's node from another node's.
 
 consts:
   nginx_version: "1.30.6"
