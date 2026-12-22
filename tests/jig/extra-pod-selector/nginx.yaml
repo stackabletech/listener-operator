@@ -1,5 +1,5 @@
-# Two pods mount the Listener `serving` by name, and neither carries the extra label yet. Each pod
-# serves its own name under /pod.
+# Both pods mount the Listener `serving`, and neither carries the extra label yet. Each serves its
+# own name under /pod.
 ---
 apiVersion: apps/v1
 kind: StatefulSet

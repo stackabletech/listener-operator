@@ -1,4 +1,3 @@
-# The extra label is part of the Service's selector.
 ---
 apiVersion: v1
 kind: Service

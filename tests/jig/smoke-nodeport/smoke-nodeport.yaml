@@ -1,33 +1,15 @@
-# A two-pod StatefulSet, each pod with a listener volume of a NodePort class, reached at the address
-# its Listener reports.
+# A two-pod StatefulSet, each pod with a listener volume of a NodePort class. Each Listener reports
+# an address of the preferred type that reaches its pod, and the pod's listener volume and
+# PodListeners record the same address and port.
 #
-# How it checks:
-# - The pods are reached through their addresses, except with `address_type=Hostname` on OpenShift,
-#   where hostname resolution does not work on Stackable's OKD clusters. That combination still checks
-#   the addresses' shape and what the PodListeners record, and reports the reachability task as
-#   skipped.
-# - The address has to have the shape of its type, an IP or a hostname, on both pods.
-# - Each pod's listener volume, which is what a product reads its address from, has to record the
-#   address and port its Listener reports, and so does its PodListeners. Curling the address in the
-#   PodListeners alone would pass with an empty volume.
-# - curl runs with `--fail` and has to fetch the pod's own name.
-# - The addresses are read from the Listeners and PodListeners by jig, so the client needs no Role
-#   and no `kubectl`.
+# Hostname on OpenShift skips `reach-pods`, and with it the volume's content, because hostname
+# resolution does not work on Stackable's OKD clusters. The Listeners and PodListeners are still
+# checked.
 #
-# Not checked: that the address belongs to the pod's node. The Service's
-# `externalTrafficPolicy` is `Cluster`, so every node answers on the port, and the node's addresses
-# are reachable only through the pod's `spec.nodeName`, which one `vars:` binding cannot follow
-# into another.
-#
-# What tells each dimension's values apart:
-# - address_type: the `addressType` and the address pattern in listeners.yaml. IP and
-#   HostnameConservative expect the same, which is the claim: a NodePort class resolves
-#   HostnameConservative to IP.
+# Not checked: that the address belongs to the pod's node. `externalTrafficPolicy` is `Cluster`, so
+# every node answers on the port, and `vars:` cannot follow the pod's `spec.nodeName` to the node.
 dimensions:
   - address_type
-
-consts:
-  nginx_version: "1.30.6"
 
 tasks:
   - id: setup
@@ -50,7 +32,7 @@ tasks:
   - id: client
     timeout: 3m
     steps:
-      - manifests: client.yaml
+      - manifests: ../client.yaml
 
   - id: check-addresses
     needs: [check-listeners, client]
@@ -75,8 +57,6 @@ tasks:
       port0: {apiVersion: listeners.stackable.tech/v1alpha1, kind: Listener, name: listener-nginx-long-name-approaching-k8s-limits-0, field: "status.ingressAddresses[0].ports.http"}
       port1: {apiVersion: listeners.stackable.tech/v1alpha1, kind: Listener, name: listener-nginx-long-name-approaching-k8s-limits-1, field: "status.ingressAddresses[0].ports.http"}
     steps:
-      # Each pod has to answer at the address and port its Listener reports, and its listener
-      # volume has to record that same address and port.
       - check:
           http: http://{{ vars.address0 }}:{{ vars.port0 }}/pod/name
           pod: client

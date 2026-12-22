@@ -1,5 +1,5 @@
-# The class does not say which address type it prefers, and HostnameConservative resolves to
-# Hostname for a ClusterIP class, so the Listener publishes the Service's DNS name, not its IP.
+# The class sets no `preferredAddressType`. The default, HostnameConservative, prefers the hostname
+# for a ClusterIP class, so the Listener publishes the Service's DNS name, not its IP.
 ---
 apiVersion: listeners.stackable.tech/v1alpha1
 kind: Listener

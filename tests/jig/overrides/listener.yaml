@@ -1,6 +1,6 @@
-# Three sources annotate the Service, each over the one before: the class's `serviceAnnotations`,
-# the class's `serviceOverrides`, then the Listener's `objectOverrides`. `winner` is set by all
-# three, and each source also sets a key of its own, which has to survive the ones after it.
+# The sources apply in this order: the class's `serviceAnnotations`, its `serviceOverrides`, the
+# Listener's `objectOverrides`. All three set `winner`, and the last one wins. Each also sets a key
+# of its own, which has to survive the later ones.
 ---
 apiVersion: listeners.stackable.tech/v1alpha1
 kind: ListenerClass

@@ -1,18 +1,6 @@
-# A LoadBalancer class naming a `loadBalancerClass` no controller serves. The Service has to carry
-# the class and the node-port setting, and once something writes a load balancer address into the
-# Service's status, the Listener has to publish it.
-#
-# How it checks:
-# - `loadBalancerAllocateNodePorts` is checked for its effect: with `false` the port has no
-#   `nodePort`, with `true` it has one. The Service's `allocateLoadBalancerNodePorts` alone is
-#   copied from the class, so a Kubernetes that ignored it would pass a check of the field.
-# - The ingress written into the Service's status has an IP as well as a hostname, so the Listener
-#   has to choose, and HostnameConservative has to choose the hostname. A hostname alone would be
-#   published by every address type.
-# - The Listener's ports are compared exactly.
-#
-# What tells each dimension's values apart:
-# - load_balancer_allocate_node_ports: whether the Service port has a `nodePort`, in listener.yaml.
+# A LoadBalancer class with a `loadBalancerClass` that no controller serves. The Service carries the
+# class, and its port has a `nodePort` only if `loadBalancerAllocateNodePorts` is true. Once the
+# Service's status has a load balancer address, the Listener publishes it.
 dimensions:
   - load_balancer_allocate_node_ports
 
@@ -26,7 +14,8 @@ tasks:
     needs: [install-listener]
     timeout: 1m
     steps:
-      # No load balancer controller serves the class, so this stands in for one.
+      # Stands in for the load balancer controller. The ingress has an IP and a hostname, so that
+      # the Listener has to choose: a lone hostname would be published by every address type.
       - patch:
           apiVersion: v1
           kind: Service

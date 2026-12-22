@@ -1,17 +1,6 @@
-# A Listener with `extraPodSelectorLabels` sends traffic only to the pods that carry those labels,
-# among the pods that mount its volume. The class is a ClusterIP one, so the case also checks the
-# address such a Listener publishes.
-#
-# How it checks:
-# - The Listener publishes the Service's DNS name and port.
-# - The Service the Listener writes selects on the extra label.
-# - Both pods mount the volume, and with neither carrying the extra label the Service has no
-#   endpoint.
-# - Once one pod carries the label, that pod is the Service's only endpoint, and a request through
-#   the Service reaches it.
-consts:
-  nginx_version: "1.30.6"
-
+# A Listener with `extraPodSelectorLabels` sends traffic only to those pods mounting its volume that
+# also carry the labels: to neither of the two at first, then to the one that gets labelled. The
+# class is a ClusterIP one, so the case also checks the address such a Listener publishes.
 tasks:
   - id: install
     timeout: 3m
@@ -23,15 +12,15 @@ tasks:
   - id: client
     timeout: 3m
     steps:
-      - manifests: client.yaml
+      - manifests: ../client.yaml
 
   - id: no-pod-selected
     needs: [install]
     timeout: 1m
     steps:
       - manifests: service-assert.yaml
-      # Held, because the EndpointSlice controller may not have processed the ready pods yet when
-      # the empty slice is first seen, and a selector matching both pods would show only later.
+      # The slice can be empty just because the EndpointSlice controller has not processed the
+      # ready pods yet. A selector matching both pods would show only later.
       - manifests: no-endpoint-assert.yaml
         remains: 10s
 

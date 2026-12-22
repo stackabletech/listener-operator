@@ -1,5 +1,5 @@
-# The class does not say which address type it prefers, and HostnameConservative resolves to
-# Hostname for a LoadBalancer class, so of an ingress with both the hostname is the one published.
+# The class sets no `preferredAddressType`. The default, HostnameConservative, prefers the hostname
+# for a LoadBalancer class.
 ---
 apiVersion: listeners.stackable.tech/v1alpha1
 kind: Listener

@@ -1,8 +1,5 @@
-# A ClusterIP class with `serviceAnnotations` and `serviceOverrides`, and a Listener with
-# `objectOverrides`, all writing the same Service.
-#
-# Each source's effect is checked against a value the Service would not have without it. The
-# ListenerClass and the Listener share one file, because nothing depends on applying them in order.
+# A class's `serviceAnnotations` and `serviceOverrides` and a Listener's `objectOverrides` all
+# change the same Service.
 tasks:
   - id: install-listener
     timeout: 1m

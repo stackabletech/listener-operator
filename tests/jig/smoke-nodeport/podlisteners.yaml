@@ -1,6 +1,5 @@
-# A pod's PodListeners is how a product reads its listener addresses without the Listener's name,
-# so it has to carry the address and port the pod's Listener reports. A NodePort address is only
-# valid on the pod's node, which the scope says.
+# PodListeners give a product its addresses without the Listener's name, so they have to match what
+# the pod's Listener reports. The operator gives every NodePort address the scope `Node`.
 {%- for pod in ["0", "1"] %}
 ---
 apiVersion: listeners.stackable.tech/v1alpha1

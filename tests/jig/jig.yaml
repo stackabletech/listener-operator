@@ -1,12 +1,11 @@
-# Convention: snake_case for all keys, so Tera dot notation works (`dimensions.address_type`).
-#
-# `custom-lbclass` stands in for a load balancer controller by writing the Service's status itself,
-# so the cluster's own controller has to leave a Service with a `loadBalancerClass` alone. k3s's
-# servicelb does; a controller that claims every class would overwrite the address the case asserts.
+# `custom-lbclass` writes the Service's status itself, so the cluster's load balancer controller has
+# to leave a Service with a foreign `loadBalancerClass` alone. k3s's servicelb does. A controller
+# that claims every class would overwrite the address the case asserts.
 #
 # A single node is enough for every case.
 
 consts:
+  nginx_version: "1.30.6"
   testing_tools_image: oci.stackable.tech/sdp/testing-tools:0.3.0-stackable0.0.0-dev
 
 dimensions:
@@ -15,23 +14,19 @@ dimensions:
     values: ["IP", "Hostname", "HostnameConservative"]
     default: "HostnameConservative"
 
-  # The ListenerClass's `loadBalancerAllocateNodePorts`.
   load_balancer_allocate_node_ports:
     type: bool
 
-# OpenShift is a detected cluster fact, not a dimension. `--fact openshift=true` exercises the
-# OpenShift path without an OpenShift cluster.
-#
-# No presets: a nightly run is `--all`.
+# No presets: a nightly run is `--all`. OpenShift is a detected fact, not a dimension.
+# `--fact openshift=true` exercises its path on any cluster.
 
-# Put on the generated namespace before any task runs.
 namespace:
   labels:
     - name: pod-security.kubernetes.io/enforce
       value: privileged
       if: facts.cluster.openshift
 
-# As tests/release.yaml. `jig run` installs those the cluster lacks.
+# As tests/release.yaml.
 operators:
   commons: 0.0.0-dev
   listener: 0.0.0-dev

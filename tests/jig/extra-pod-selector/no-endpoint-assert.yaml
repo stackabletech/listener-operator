@@ -1,6 +1,5 @@
-# Both pods mount the volume, but neither carries `serving: "true"`, so the slice lists no endpoint.
-# The API server sends an empty slice's endpoints as `null`. A server that sent `[]` would make this
-# fail, not pass.
+# Neither pod carries the extra label, so there is no endpoint. The API server sends an empty list
+# as `null`.
 ---
 apiVersion: discovery.k8s.io/v1
 kind: EndpointSlice

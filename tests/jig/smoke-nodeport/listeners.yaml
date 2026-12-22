@@ -1,7 +1,6 @@
 # HostnameConservative resolves to IP for a NodePort class, because a node's hostname is often not
-# resolvable from outside the cluster. Both patterns assume a node that has both an IP and a
-# hostname, which every kind and k3d node has: a node without the preferred type falls back to the
-# other, and fails here.
+# resolvable from outside the cluster. This needs a node with both an IP and a hostname, as in kind
+# and k3d: without the preferred type the operator publishes the other one, which fails here.
 {%- if dimensions.address_type == "Hostname" %}
 {%- set expected_type = "Hostname" %}
 {%- set address_pattern = "[a-zA-Z0-9.-]*[a-zA-Z-][a-zA-Z0-9.-]*" %}

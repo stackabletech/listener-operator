@@ -4,8 +4,8 @@
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
-  # Long enough that the per-pod Listener name approaches the 63-character limit
-  # (#110).
+  # Long enough that a pod label key `mounted-listener.<listener name>` would exceed the 63
+  # characters Kubernetes allows, which kept the pods from starting (#110).
   name: nginx-long-name-approaching-k8s-limits
 spec:
   serviceName: ""

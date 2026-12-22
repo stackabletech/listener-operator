@@ -33,7 +33,7 @@ spec:
     port: 80
     nodePort: {$jig/notEmpty: true}
 {%- else %}
-    # No nodePort.
+    # Exact, so that a `nodePort` fails.
     $jig/exact: true
     port: 80
     protocol: TCP
