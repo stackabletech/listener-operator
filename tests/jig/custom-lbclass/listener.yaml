@@ -1,0 +1,41 @@
+---
+apiVersion: listeners.stackable.tech/v1alpha1
+kind: ListenerClass
+metadata:
+  name: custom-lbclass-{{ namespace }}
+spec:
+  serviceType: LoadBalancer
+  loadBalancerClass: custom-lbclass
+  loadBalancerAllocateNodePorts: {{ dimensions.load_balancer_allocate_node_ports }}
+---
+apiVersion: listeners.stackable.tech/v1alpha1
+kind: Listener
+metadata:
+  name: listener
+spec:
+  className: custom-lbclass-{{ namespace }}
+  ports:
+    - name: http
+      port: 80
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: listener
+  labels:
+    jig.stackable.tech/assertion: match
+spec:
+  type: LoadBalancer
+  loadBalancerClass: custom-lbclass
+  allocateLoadBalancerNodePorts: {{ dimensions.load_balancer_allocate_node_ports }}
+  ports[name=http]:
+{%- if dimensions.load_balancer_allocate_node_ports %}
+    port: 80
+    nodePort: {$jig/notEmpty: true}
+{%- else %}
+    # Exact, so that a `nodePort` fails.
+    $jig/exact: true
+    port: 80
+    protocol: TCP
+    targetPort: 80
+{%- endif %}

@@ -1,0 +1,87 @@
+# A two-pod StatefulSet, each pod with a listener volume of a NodePort class. Each Listener reports
+# an address of the preferred type that belongs to its pod's node and reaches the pod, and the pod's
+# listener volume and PodListeners record the same address and port.
+#
+# The node is checked apart from the requests: `externalTrafficPolicy` is `Cluster`, so every node
+# forwards the port to the pod. A node may list one address under several types.
+#
+# Hostname on OpenShift skips `reach-pods`, and with it the volume's content, because hostname
+# resolution does not work on Stackable's OKD clusters. The Listeners, PodListeners and Nodes are
+# still checked.
+dimensions:
+  - address_type
+
+tasks:
+  - id: setup
+    timeout: 1m
+    steps:
+      - manifests: listenerclass.yaml
+
+  - id: install-nginx
+    needs: [setup]
+    timeout: 3m
+    steps:
+      - manifests: nginx.yaml
+
+  - id: check-listeners
+    needs: [install-nginx]
+    timeout: 1m
+    steps:
+      - manifests: listeners.yaml
+
+  - id: client
+    timeout: 3m
+    steps:
+      - manifests: ../client.yaml
+
+  - id: check-addresses
+    needs: [check-listeners, client]
+    timeout: 1m
+    vars:
+      uid0: {apiVersion: v1, kind: Pod, name: nginx-long-name-approaching-k8s-limits-0, field: metadata.uid}
+      uid1: {apiVersion: v1, kind: Pod, name: nginx-long-name-approaching-k8s-limits-1, field: metadata.uid}
+      node0: {apiVersion: v1, kind: Pod, name: nginx-long-name-approaching-k8s-limits-0, field: spec.nodeName}
+      node1: {apiVersion: v1, kind: Pod, name: nginx-long-name-approaching-k8s-limits-1, field: spec.nodeName}
+      address0: {apiVersion: listeners.stackable.tech/v1alpha1, kind: Listener, name: listener-nginx-long-name-approaching-k8s-limits-0, field: "status.ingressAddresses[0].address"}
+      address1: {apiVersion: listeners.stackable.tech/v1alpha1, kind: Listener, name: listener-nginx-long-name-approaching-k8s-limits-1, field: "status.ingressAddresses[0].address"}
+      port0: {apiVersion: listeners.stackable.tech/v1alpha1, kind: Listener, name: listener-nginx-long-name-approaching-k8s-limits-0, field: "status.ingressAddresses[0].ports.http"}
+      port1: {apiVersion: listeners.stackable.tech/v1alpha1, kind: Listener, name: listener-nginx-long-name-approaching-k8s-limits-1, field: "status.ingressAddresses[0].ports.http"}
+    steps:
+      - manifests: podlisteners.yaml
+      - check: kubectl get node {{ vars.node0 }} -o jsonpath='{range .status.addresses[*]}{.address}{"\n"}{end}' | grep -qxF -- '{{ vars.address0 }}'
+      - check: kubectl get node {{ vars.node1 }} -o jsonpath='{range .status.addresses[*]}{.address}{"\n"}{end}' | grep -qxF -- '{{ vars.address1 }}'
+
+  - id: reach-pods
+    needs: [check-addresses]
+    if: not (facts.cluster.openshift and dimensions.address_type == "Hostname")
+    timeout: 1m
+    vars:
+      address0: {apiVersion: listeners.stackable.tech/v1alpha1, kind: Listener, name: listener-nginx-long-name-approaching-k8s-limits-0, field: "status.ingressAddresses[0].address"}
+      address1: {apiVersion: listeners.stackable.tech/v1alpha1, kind: Listener, name: listener-nginx-long-name-approaching-k8s-limits-1, field: "status.ingressAddresses[0].address"}
+      port0: {apiVersion: listeners.stackable.tech/v1alpha1, kind: Listener, name: listener-nginx-long-name-approaching-k8s-limits-0, field: "status.ingressAddresses[0].ports.http"}
+      port1: {apiVersion: listeners.stackable.tech/v1alpha1, kind: Listener, name: listener-nginx-long-name-approaching-k8s-limits-1, field: "status.ingressAddresses[0].ports.http"}
+    steps:
+      - check:
+          http: http://{{ vars.address0 }}:{{ vars.port0 }}/pod/name
+          pod: client
+          response: {status: 200, body: nginx-long-name-approaching-k8s-limits-0}
+      - check:
+          http: http://{{ vars.address0 }}:{{ vars.port0 }}/listener/default-address/address
+          pod: client
+          response: {status: 200, body: "{{ vars.address0 }}"}
+      - check:
+          http: http://{{ vars.address0 }}:{{ vars.port0 }}/listener/default-address/ports/http
+          pod: client
+          response: {status: 200, body: "{{ vars.port0 }}"}
+      - check:
+          http: http://{{ vars.address1 }}:{{ vars.port1 }}/pod/name
+          pod: client
+          response: {status: 200, body: nginx-long-name-approaching-k8s-limits-1}
+      - check:
+          http: http://{{ vars.address1 }}:{{ vars.port1 }}/listener/default-address/address
+          pod: client
+          response: {status: 200, body: "{{ vars.address1 }}"}
+      - check:
+          http: http://{{ vars.address1 }}:{{ vars.port1 }}/listener/default-address/ports/http
+          pod: client
+          response: {status: 200, body: "{{ vars.port1 }}"}

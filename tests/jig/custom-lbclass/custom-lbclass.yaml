@@ -1,0 +1,30 @@
+# A LoadBalancer class with a `loadBalancerClass` that no controller serves. The Service carries the
+# class, and its port has a `nodePort` only if `loadBalancerAllocateNodePorts` is true. Once the
+# Service's status has a load balancer address, the Listener publishes it.
+dimensions:
+  - load_balancer_allocate_node_ports
+
+tasks:
+  - id: install-listener
+    timeout: 1m
+    steps:
+      - manifests: listener.yaml
+
+  - id: publish-address
+    needs: [install-listener]
+    timeout: 1m
+    steps:
+      # Stands in for the load balancer controller. The ingress has an IP and a hostname, so that
+      # the Listener has to choose: a lone hostname would be published by every address type.
+      - patch:
+          apiVersion: v1
+          kind: Service
+          metadata:
+            name: listener
+          status:
+            loadBalancer:
+              ingress:
+                - ip: 192.0.2.10
+                  hostname: svc.example.com
+        subresource: status
+      - manifests: listener-address.yaml

@@ -1,0 +1,13 @@
+# The labelled pod is the only endpoint.
+---
+apiVersion: discovery.k8s.io/v1
+kind: EndpointSlice
+metadata:
+  labels:
+    jig.stackable.tech/assertion: all
+    jig.stackable.tech/count: "1"
+    kubernetes.io/service-name: serving
+endpoints:
+  - targetRef:
+      kind: Pod
+      name: nginx-1

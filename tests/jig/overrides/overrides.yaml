@@ -1,0 +1,7 @@
+# A class's `serviceAnnotations` and `serviceOverrides` and a Listener's `objectOverrides` all
+# change the same Service.
+tasks:
+  - id: install-listener
+    timeout: 1m
+    steps:
+      - manifests: listener.yaml

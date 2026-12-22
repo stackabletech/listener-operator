@@ -1,0 +1,8 @@
+---
+apiVersion: listeners.stackable.tech/v1alpha1
+kind: ListenerClass
+metadata:
+  name: smoke-nodeport-{{ namespace }}
+spec:
+  serviceType: NodePort
+  preferredAddressType: {{ dimensions.address_type }}

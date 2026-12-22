@@ -1,0 +1,61 @@
+# The sources apply in this order: the class's `serviceAnnotations`, its `serviceOverrides`, the
+# Listener's `objectOverrides`. All three set `winner`, and the last one wins. Each also sets a key
+# of its own, which has to survive the later ones.
+---
+apiVersion: listeners.stackable.tech/v1alpha1
+kind: ListenerClass
+metadata:
+  name: overrides-{{ namespace }}
+spec:
+  serviceType: ClusterIP
+  serviceAnnotations:
+    deprecated: was here
+    winner: deprecated
+  serviceOverrides:
+    metadata:
+      annotations:
+        serviceOverrides: was here
+        winner: serviceOverrides
+    spec:
+      sessionAffinity: ClientIP
+---
+apiVersion: listeners.stackable.tech/v1alpha1
+kind: Listener
+metadata:
+  name: listener
+spec:
+  className: overrides-{{ namespace }}
+  ports:
+    - name: http
+      port: 80
+  objectOverrides:
+    - apiVersion: v1
+      kind: Service
+      metadata:
+        name: listener
+        namespace: "{{ namespace }}"
+        annotations:
+          listener: was here
+          winner: listener
+      spec:
+        internalTrafficPolicy: Local
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: listener
+  labels:
+    jig.stackable.tech/assertion: match
+  annotations:
+    deprecated: was here
+    serviceOverrides: was here
+    listener: was here
+    winner: listener
+spec:
+  type: ClusterIP
+  ports[name=http]:
+    port: 80
+  # From the class's serviceOverrides; the default is None.
+  sessionAffinity: ClientIP
+  # From the Listener's objectOverrides; the default is Cluster.
+  internalTrafficPolicy: Local

@@ -1,0 +1,21 @@
+# PodListeners give a product its addresses without the Listener's name, so they have to match what
+# the pod's Listener reports. The operator gives every NodePort address the scope `Node`.
+{%- for pod in ["0", "1"] %}
+---
+apiVersion: listeners.stackable.tech/v1alpha1
+kind: PodListeners
+metadata:
+  name: pod-{{ vars["uid" ~ pod] }}
+  labels:
+    jig.stackable.tech/assertion: match
+spec:
+  listeners:
+    listener:
+      scope: Node
+      ingressAddresses:
+        - address: "{{ vars["address" ~ pod] }}"
+          addressType: {% if dimensions.address_type == "Hostname" %}Hostname{% else %}IP{% endif %}
+          ports:
+            $jig/exact: true
+            http: {{ vars["port" ~ pod] }}
+{%- endfor %}
