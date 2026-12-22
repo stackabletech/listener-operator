@@ -1,0 +1,60 @@
+# Two pods mount the Listener `serving` by name, and neither carries the extra label yet. Each pod
+# serves its own name under /pod.
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: nginx
+spec:
+  serviceName: ""
+  selector:
+    matchLabels:
+      app: nginx
+  replicas: 2
+  template:
+    metadata:
+      labels:
+        app: nginx
+    spec:
+      terminationGracePeriodSeconds: 0
+      containers:
+        - name: nginx
+          image: nginxinc/nginx-unprivileged:{{ consts.nginx_version }}
+          ports:
+            - name: http
+              containerPort: 8080
+          volumeMounts:
+            - name: listener
+              mountPath: /usr/share/nginx/html/listener
+            - name: metadata
+              mountPath: /usr/share/nginx/html/pod
+      volumes:
+        - name: metadata
+          downwardAPI:
+            items:
+              - path: name
+                fieldRef:
+                  fieldPath: metadata.name
+        - name: listener
+          ephemeral:
+            volumeClaimTemplate:
+              metadata:
+                annotations:
+                  listeners.stackable.tech/listener-name: serving
+              spec:
+                accessModes:
+                  - ReadWriteMany
+                storageClassName: listeners.stackable.tech
+                resources:
+                  requests:
+                    storage: "1"
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: nginx
+  labels:
+    jig.stackable.tech/assertion: match
+status:
+  readyReplicas: 2
+  replicas: 2

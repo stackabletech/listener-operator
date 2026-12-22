@@ -1,0 +1,21 @@
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: client
+spec:
+  terminationGracePeriodSeconds: 0
+  containers:
+    - name: client
+      image: {{ consts.testing_tools_image }}
+      command: [sleep, infinity]
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: client
+  labels:
+    jig.stackable.tech/assertion: match
+status:
+  conditions[type=Ready]:
+    status: "True"

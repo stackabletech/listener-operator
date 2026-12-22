@@ -1,0 +1,17 @@
+# The class does not say which address type it prefers, and HostnameConservative resolves to
+# Hostname for a LoadBalancer class, so of an ingress with both the hostname is the one published.
+---
+apiVersion: listeners.stackable.tech/v1alpha1
+kind: Listener
+metadata:
+  name: listener
+  labels:
+    jig.stackable.tech/assertion: match
+status:
+  serviceName: listener
+  ingressAddresses:
+    - address: svc.example.com
+      addressType: Hostname
+      ports:
+        $jig/exact: true
+        http: 80

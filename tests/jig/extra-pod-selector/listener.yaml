@@ -1,0 +1,19 @@
+---
+apiVersion: listeners.stackable.tech/v1alpha1
+kind: ListenerClass
+metadata:
+  name: extra-pod-selector-{{ namespace }}
+spec:
+  serviceType: ClusterIP
+---
+apiVersion: listeners.stackable.tech/v1alpha1
+kind: Listener
+metadata:
+  name: serving
+spec:
+  className: extra-pod-selector-{{ namespace }}
+  ports:
+    - name: http
+      port: 8080
+  extraPodSelectorLabels:
+    serving: "true"

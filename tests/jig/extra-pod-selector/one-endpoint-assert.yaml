@@ -1,0 +1,14 @@
+# Only the labelled pod is an endpoint. A list without a key is matched whole, so this also says
+# there is exactly one.
+---
+apiVersion: discovery.k8s.io/v1
+kind: EndpointSlice
+metadata:
+  labels:
+    jig.stackable.tech/assertion: all
+    jig.stackable.tech/count: "1"
+    kubernetes.io/service-name: serving
+endpoints:
+  - targetRef:
+      kind: Pod
+      name: nginx-1

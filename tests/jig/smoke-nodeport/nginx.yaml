@@ -1,0 +1,61 @@
+# Each pod serves its own name under /pod and its listener volume under /listener, so a client can
+# tell which pod an address reached and read back what the volume records.
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  # Long enough that the per-pod Listener name approaches the 63-character limit
+  # (#110).
+  name: nginx-long-name-approaching-k8s-limits
+spec:
+  serviceName: ""
+  selector:
+    matchLabels:
+      app: nginx
+  replicas: 2
+  template:
+    metadata:
+      labels:
+        app: nginx
+    spec:
+      terminationGracePeriodSeconds: 0
+      containers:
+        - name: nginx
+          image: nginxinc/nginx-unprivileged:{{ consts.nginx_version }}
+          ports:
+            - name: http
+              containerPort: 8080
+          volumeMounts:
+            - name: listener
+              mountPath: /usr/share/nginx/html/listener
+            - name: metadata
+              mountPath: /usr/share/nginx/html/pod
+      volumes:
+        - name: metadata
+          downwardAPI:
+            items:
+              - path: name
+                fieldRef:
+                  fieldPath: metadata.name
+  volumeClaimTemplates:
+    - metadata:
+        name: listener
+        annotations:
+          listeners.stackable.tech/listener-class: smoke-nodeport-{{ namespace }}
+      spec:
+        accessModes:
+          - ReadWriteMany
+        storageClassName: listeners.stackable.tech
+        resources:
+          requests:
+            storage: "1"
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: nginx-long-name-approaching-k8s-limits
+  labels:
+    jig.stackable.tech/assertion: match
+status:
+  readyReplicas: 2
+  replicas: 2

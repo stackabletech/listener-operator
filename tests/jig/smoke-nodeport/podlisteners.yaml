@@ -1,0 +1,22 @@
+# A pod's PodListeners is how a product reads its listener addresses without the Listener's name,
+# so it has to carry the address and port the pod's Listener reports. A NodePort address is only
+# valid on the pod's node, which the scope says.
+{%- for pod in ["0", "1"] %}
+---
+apiVersion: listeners.stackable.tech/v1alpha1
+kind: PodListeners
+metadata:
+  name: pod-{{ vars["uid" ~ pod] }}
+  labels:
+    jig.stackable.tech/assertion: match
+spec:
+  listeners:
+    listener:
+      scope: Node
+      ingressAddresses:
+        - address: "{{ vars["address" ~ pod] }}"
+          addressType: {% if dimensions.address_type == "Hostname" %}Hostname{% else %}IP{% endif %}
+          ports:
+            $jig/exact: true
+            http: {{ vars["port" ~ pod] }}
+{%- endfor %}

@@ -1,0 +1,12 @@
+# The extra label is part of the Service's selector.
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: serving
+  labels:
+    jig.stackable.tech/assertion: match
+spec:
+  type: ClusterIP
+  selector:
+    serving: "true"
