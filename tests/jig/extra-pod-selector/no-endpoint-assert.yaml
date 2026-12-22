@@ -1,5 +1,5 @@
-# Neither pod carries the extra label, so there is no endpoint. The API server sends an empty list
-# as `null`.
+# No pod both mounts the volume and carries the extra label, so there is no endpoint. The API server
+# sends an empty list as `null`.
 ---
 apiVersion: discovery.k8s.io/v1
 kind: EndpointSlice

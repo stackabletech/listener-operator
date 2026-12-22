@@ -15,17 +15,25 @@ tasks:
       - manifests: ../client.yaml
 
   - id: no-pod-selected
-    needs: [install]
+    needs: [install, client]
     timeout: 1m
     steps:
       - manifests: service-assert.yaml
+      # The client carries the extra label but does not mount the volume, so it is no endpoint.
+      - patch:
+          apiVersion: v1
+          kind: Pod
+          metadata:
+            name: client
+            labels:
+              serving: "true"
       # The slice can be empty just because the EndpointSlice controller has not processed the
       # ready pods yet. A selector matching both pods would show only later.
       - manifests: no-endpoint-assert.yaml
         remains: 10s
 
   - id: one-pod-selected
-    needs: [no-pod-selected, client]
+    needs: [no-pod-selected]
     timeout: 2m
     steps:
       - patch:

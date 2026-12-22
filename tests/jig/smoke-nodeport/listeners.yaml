@@ -23,4 +23,18 @@ status:
       ports:
         $jig/exact: true
         http: {$jig/notEmpty: true}
+---
+# The pod is the only endpoint. A request alone does not show that: it is sent again until the right
+# pod answers.
+apiVersion: discovery.k8s.io/v1
+kind: EndpointSlice
+metadata:
+  labels:
+    jig.stackable.tech/assertion: all
+    jig.stackable.tech/count: "1"
+    kubernetes.io/service-name: listener-nginx-long-name-approaching-k8s-limits-{{ pod }}
+endpoints:
+  - targetRef:
+      kind: Pod
+      name: nginx-long-name-approaching-k8s-limits-{{ pod }}
 {%- endfor %}
