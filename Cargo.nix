@@ -11338,6 +11338,12 @@ rec {
             features = [ "jiff" "git2" ];
           }
         ];
+        devDependencies = [
+          {
+            name = "tempfile";
+            packageId = "tempfile";
+          }
+        ];
 
       };
       "stackable-listener-operator-olm-deployer" = rec {

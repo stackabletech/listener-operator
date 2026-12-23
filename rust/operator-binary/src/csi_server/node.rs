@@ -630,6 +630,11 @@ mod pod_dir {
     use snafu::{OptionExt, ResultExt, Snafu, ensure};
     use stackable_operator::crd::listener;
 
+    const ADDRESSES_DIR_NAME: &str = "addresses";
+    const PORTS_DIR_NAME: &str = "ports";
+    const ADDRESS_FILE_NAME: &str = "address";
+    const DEFAULT_ADDRESS_LINK_NAME: &str = "default-address";
+
     #[derive(Snafu, Debug)]
     pub enum Error {
         #[snafu(display("failed to open file at {path:?}"))]
@@ -671,36 +676,44 @@ mod pod_dir {
             path: PathBuf,
         },
 
-        #[snafu(display("child directory path must contain at least one component"))]
-        EmptyChildDirectoryPath,
-
         #[snafu(display("failed to create default address symlink"))]
         CreateDefaultAddrSymlink { source: std::io::Error },
+
+        #[snafu(display("{name:?} is not a plain file or directory name"))]
+        InvalidName { name: PathBuf },
     }
 
     pub fn write_listener_info_to_pod_dir(
         target_path: &Path,
         listener_addrs: &[listener::v1alpha1::ListenerIngress],
     ) -> Result<(), Error> {
-        let (root_dir_fd, root_dir_path) = open_root_dir(target_path)?;
-        let (addrs_dir_fd, addrs_dir_path) =
-            create_dir_all(root_dir_fd.as_fd(), &root_dir_path, Path::new("addresses"))?;
+        let (root_dir_fd, mut addrs_dir_path) = open_root_dir(target_path)?;
+        let addrs_dir_fd = create_dir(
+            root_dir_fd.as_fd(),
+            &mut addrs_dir_path,
+            OsStr::new(ADDRESSES_DIR_NAME),
+        )?;
 
         let mut default_addr_dir = None;
         for addr in listener_addrs {
-            let (addr_dir_fd, addr_dir_path) = create_dir_all(
+            let mut addr_dir_path = addrs_dir_path.clone();
+            let addr_dir_fd = create_dir(
                 addrs_dir_fd.as_fd(),
-                &addrs_dir_path,
-                Path::new(&addr.address),
+                &mut addr_dir_path,
+                OsStr::new(&addr.address),
             )?;
 
-            let (ports_dir_fd, ports_dir_path) =
-                create_dir_all(addr_dir_fd.as_fd(), &addr_dir_path, Path::new("ports"))?;
+            let mut ports_dir_path = addr_dir_path.clone();
+            let ports_dir_fd = create_dir(
+                addr_dir_fd.as_fd(),
+                &mut ports_dir_path,
+                OsStr::new(PORTS_DIR_NAME),
+            )?;
 
             write_file(
                 addr_dir_fd.as_fd(),
                 &addr_dir_path,
-                "address",
+                ADDRESS_FILE_NAME,
                 addr.address.as_bytes(),
             )?;
 
@@ -723,19 +736,24 @@ mod pod_dir {
             .to_owned();
 
         // Check if the symlink needs to be updated
-        let current_link_target = readlinkat(root_dir_fd.as_fd(), "default-address", Vec::new())
-            .ok()
-            .map(|target| PathBuf::from(OsStr::from_bytes(target.as_bytes())));
+        let current_link_target =
+            readlinkat(root_dir_fd.as_fd(), DEFAULT_ADDRESS_LINK_NAME, Vec::new())
+                .ok()
+                .map(|target| PathBuf::from(OsStr::from_bytes(target.as_bytes())));
 
         if current_link_target.as_deref() != Some(relative_default_addr_dir.as_path()) {
             // Remove any existing symlink because `symlinkat` fails if it already exists.
             // This happens if the node was restarted. The pod then restarts with the same UID and
             // the pre-populated volume.
-            let _ = unlinkat(root_dir_fd.as_fd(), "default-address", AtFlags::empty());
+            let _ = unlinkat(
+                root_dir_fd.as_fd(),
+                DEFAULT_ADDRESS_LINK_NAME,
+                AtFlags::empty(),
+            );
             symlinkat(
                 relative_default_addr_dir,
                 root_dir_fd.as_fd(),
-                "default-address",
+                DEFAULT_ADDRESS_LINK_NAME,
             )
             .map_err(std::io::Error::from)
             .context(CreateDefaultAddrSymlinkSnafu)?;
@@ -763,22 +781,14 @@ mod pod_dir {
         Ok((directory_fd, path))
     }
 
-    fn create_dir_all(
-        parent_directory_fd: BorrowedFd,
-        parent_directory_path: &Path,
-        directory_path: &Path,
-    ) -> Result<(OwnedFd, PathBuf), Error> {
-        let mut path = parent_directory_path.to_path_buf();
-        let mut components = directory_path.components();
-
-        let first = components.next().context(EmptyChildDirectoryPathSnafu)?;
-        let mut directory = create_dir(parent_directory_fd, &mut path, first.as_os_str())?;
-
-        for component in components {
-            directory = create_dir(directory.as_fd(), &mut path, component.as_os_str())?;
-        }
-
-        Ok((directory, path))
+    /// Listener addresses and port names come from the Listener status. A `/`, `.` or `..` in
+    /// them would let `openat` and `mkdirat` resolve outside of the volume.
+    fn ensure_plain_name(name: &OsStr) -> Result<(), Error> {
+        let bytes = name.as_bytes();
+        let is_plain =
+            !bytes.is_empty() && bytes != b"." && bytes != b".." && !bytes.contains(&b'/');
+        ensure!(is_plain, InvalidNameSnafu { name });
+        Ok(())
     }
 
     fn create_dir(
@@ -786,6 +796,7 @@ mod pod_dir {
         parent_directory_path: &mut PathBuf,
         component: &OsStr,
     ) -> Result<OwnedFd, Error> {
+        ensure_plain_name(component)?;
         let directory_flags = directory_open_flags();
         parent_directory_path.push(component);
 
@@ -819,6 +830,7 @@ mod pod_dir {
         file_name: &str,
         contents: &[u8],
     ) -> Result<(), Error> {
+        ensure_plain_name(OsStr::new(file_name))?;
         let path = directory_path.join(file_name);
 
         let file = openat(
@@ -858,5 +870,113 @@ mod pod_dir {
         File::from(file)
             .write_all(contents)
             .context(WriteFileContentsSnafu { path })
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use std::{assert_matches, collections::BTreeMap};
+
+        use super::*;
+
+        fn ingress(address: &str, port_name: &str) -> listener::v1alpha1::ListenerIngress {
+            listener::v1alpha1::ListenerIngress {
+                address: address.to_owned(),
+                address_type: listener::v1alpha1::AddressType::Hostname,
+                ports: BTreeMap::from([(port_name.to_owned(), 1234)]),
+            }
+        }
+
+        /// Runs the write with `target_path` four levels below the temp dir, so `..` names have
+        /// room to escape the volume without leaving the temp dir.
+        fn write_into_nested_target(
+            temp_dir: &Path,
+            addr: listener::v1alpha1::ListenerIngress,
+        ) -> Result<(), Error> {
+            let target_path = temp_dir.join("pods/uid/volume/mount");
+            std::fs::create_dir_all(&target_path).unwrap();
+            write_listener_info_to_pod_dir(&target_path, &[addr])
+        }
+
+        #[test]
+        fn regular_listener_info_is_written() {
+            let temp_dir = tempfile::tempdir().expect("temporary directory can be created");
+            write_into_nested_target(temp_dir.path(), ingress("10.0.0.1", "http")).unwrap();
+
+            let addr_dir = temp_dir
+                .path()
+                .join("pods/uid/volume/mount/addresses/10.0.0.1");
+            assert_eq!(
+                std::fs::read_to_string(addr_dir.join("address")).unwrap(),
+                "10.0.0.1"
+            );
+            assert_eq!(
+                std::fs::read_to_string(addr_dir.join("ports/http")).unwrap(),
+                "1234"
+            );
+            assert_eq!(
+                std::fs::read_to_string(
+                    temp_dir
+                        .path()
+                        .join("pods/uid/volume/mount/default-address/address")
+                )
+                .unwrap(),
+                "10.0.0.1"
+            );
+        }
+
+        #[test]
+        fn address_cannot_escape_the_volume() {
+            let temp_dir = tempfile::tempdir().expect("temporary directory can be created");
+            let result =
+                write_into_nested_target(temp_dir.path(), ingress("../../../../../x", "http"));
+
+            assert_matches!(result, Err(Error::InvalidName { .. }));
+            assert!(!temp_dir.path().join("x").exists());
+        }
+
+        #[test]
+        fn port_name_cannot_escape_the_volume() {
+            let temp_dir = tempfile::tempdir().expect("temporary directory can be created");
+            let result = write_into_nested_target(
+                temp_dir.path(),
+                ingress("10.0.0.1", "../../../../../../../y"),
+            );
+
+            assert_matches!(result, Err(Error::InvalidName { .. }));
+            assert!(!temp_dir.path().join("y").exists());
+        }
+
+        #[test]
+        fn plain_names_are_accepted() {
+            for name in [
+                "http",
+                "10.0.0.1",
+                "fe80::1",
+                "my-host.example.com",
+                "a..b",
+                "..a",
+            ] {
+                assert!(ensure_plain_name(OsStr::new(name)).is_ok(), "{name}");
+            }
+        }
+
+        #[test]
+        fn names_escaping_the_directory_are_rejected() {
+            for name in [
+                "",
+                ".",
+                "..",
+                "/",
+                "/etc/passwd",
+                "../x",
+                "a/../b",
+                "a/b",
+                "a/",
+                "a/.",
+                "./a",
+            ] {
+                assert!(ensure_plain_name(OsStr::new(name)).is_err(), "{name}");
+            }
+        }
     }
 }
