@@ -64,9 +64,14 @@
         },
         "podSecurityContext": {
           "title": "Pod security context",
-          "description": "Pod-level security context for the provisioner pod, for example fsGroup. Passed through to Kubernetes unchanged.",
+          "description": "Pod-level security context for the provisioner pod, for example fsGroup. Passed through to Kubernetes unchanged, except that off OpenShift runAsUser defaults to the operator image's UID, so the external-provisioner sidecar can reach the controller's CSI socket.",
           "type": "object",
-          "default": {}
+          "default": {
+            "runAsNonRoot": true,
+            "seccompProfile": {
+              "type": "RuntimeDefault"
+            }
+          }
         },
         "nodeSelector": {
           "title": "Node selector",
@@ -107,8 +112,17 @@
             },
             "securityContext": {
               "title": "Container security context",
-              "description": "Container-level security context for the controller container. It runs as root and, on SELinux systems, as a Super Privileged Container, because it writes into the Listener volumes.",
-              "type": "object"
+              "description": "Container-level security context for the controller container. Passed through to Kubernetes unchanged. The controller writes nothing to disk except its CSI socket and file logs, both on emptyDir volumes.",
+              "type": "object",
+              "default": {
+                "allowPrivilegeEscalation": false,
+                "capabilities": {
+                  "drop": [
+                    "ALL"
+                  ]
+                },
+                "readOnlyRootFilesystem": true
+              }
             }
           },
           "description": "The operator's own container in the provisioner Deployment."
@@ -156,6 +170,20 @@
                   "$ref": "#/definitions/resources"
                 }
               ]
+            },
+            "securityContext": {
+              "title": "Container security context",
+              "description": "Container-level security context for the external-provisioner sidecar. Passed through to Kubernetes unchanged.",
+              "type": "object",
+              "default": {
+                "allowPrivilegeEscalation": false,
+                "capabilities": {
+                  "drop": [
+                    "ALL"
+                  ]
+                },
+                "readOnlyRootFilesystem": true
+              }
             }
           },
           "description": "The upstream csi-provisioner sidecar, which turns PersistentVolumeClaims into CSI provisioning calls."
